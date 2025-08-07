@@ -1,0 +1,1481 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>字卡學習工具</title>
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+  <style>
+    * { 
+      box-sizing: border-box; 
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      -khtml-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+    }
+    
+    body { 
+      margin: 0; 
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff; 
+      height: 100vh; 
+      overflow: hidden;
+      position: fixed;
+      width: 100%;
+      touch-action: manipulation;
+    }
+
+    .header {
+      background: rgba(0,0,0,0.2);
+      backdrop-filter: blur(10px);
+      padding: 15px 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      z-index: 100;
+    }
+
+    .title {
+      font-size: 20px;
+      font-weight: 600;
+      color: rgb(62, 62, 62);
+    }
+
+    .menu-btn {
+      background: rgba(69, 69, 69, 0.942);
+      border: none;
+      border-radius: 8px;
+      padding: 10px;
+      color: white;
+      font-size: 18px;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: absolute;
+      left: 20px;
+    }
+
+    .menu-btn:active {
+      background:  rgba(69, 69, 69, 0.942);
+      transform: scale(0.95);
+    }
+
+    .main-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      height: calc(100vh - 80px);
+      position: relative;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.95);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.3);
+      padding: 40px 30px;
+      border-radius: 20px;
+      width: 100%;
+      max-width: 320px;
+      min-height: 200px;
+      text-align: center;
+      font-size: 24px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+      margin-bottom: 30px;
+    }
+
+    .card:active {
+      transform: scale(0.98);
+      background: rgba(255,255,255,0.98);
+    }
+
+    .card-content {
+      line-height: 1.4;
+      color: #000000;
+    }
+
+    .nav-buttons {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 320px;
+      gap: 20px;
+    }
+
+    .nav-button {
+      background: rgba(0,0,0,0.3);
+      border: none;
+      border-radius: 50%;
+      width: 60px;
+      height: 60px;
+      font-size: 24px;
+      color: white;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(10px);
+    }
+
+    .nav-button:active {
+      transform: scale(0.9);
+      background: rgba(0,0,0,0.5);
+    }
+
+    .add-buttons {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      z-index: 1000;
+    }
+
+    .add-btn {
+      background: linear-gradient(45deg, #ff6b6b, #ee5a52);
+      border: none;
+      border-radius: 50%;
+      width: 60px;
+      height: 60px;
+      font-size: 30px;
+      color: white;
+      cursor: pointer;
+      box-shadow: 0 4px 20px rgba(238, 90, 82, 0.4);
+      transition: all 0.2s;
+    }
+
+    .add-btn:active {
+      transform: scale(0.9);
+    }
+
+    .batch-import-btn {
+      background: linear-gradient(45deg, #4CAF50, #45a049);
+      border: none;
+      border-radius: 50%;
+      width: 60px;
+      height: 60px;
+      font-size: 24px;
+      color: white;
+      cursor: pointer;
+      box-shadow: 0 4px 20px rgba(76, 175, 80, 0.4);
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .batch-import-btn:active {
+      transform: scale(0.9);
+    }
+
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: -100%;
+      width: 85%;
+      max-width: 300px;
+      height: 100vh;
+      background: rgba(0,0,0,0.9);
+      backdrop-filter: blur(20px);
+      z-index: 1000;
+      transition: left 0.3s ease;
+      overflow-y: auto;
+      padding-top: 80px;
+    }
+
+    .sidebar.open {
+      left: 0;
+    }
+
+    .sidebar-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.5);
+      z-index: 999;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s;
+    }
+
+    .sidebar-overlay.show {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .section-item {
+      padding: 15px 20px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: relative;
+      background: rgba(255,255,255,0.05);
+      margin: 2px 8px;
+      border-radius: 8px;
+      transition: all 0.3s ease;
+    }
+
+    .section-item:active {
+      background: rgba(255,255,255,0.15);
+    }
+
+    .section-item.sortable-drag {
+      background: rgba(255,255,255,0.2);
+      transform: rotate(2deg);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    }
+
+    .section-item.sortable-ghost {
+      opacity: 0.4;
+      background: rgba(255,255,255,0.1);
+    }
+
+    .section-name {
+      font-size: 16px;
+      font-weight: 500;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .drag-handle {
+      font-size: 18px;
+      color: rgba(255,255,255,0.6);
+      cursor: grab;
+      padding: 5px;
+      margin-left: -5px;
+    }
+
+    .drag-handle:active {
+      cursor: grabbing;
+    }
+
+    .section-count {
+      background: rgba(255,255,255,0.2);
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-size: 12px;
+      margin-right: 10px;
+    }
+
+    .section-actions {
+      display: flex;
+      gap: 5px;
+    }
+
+    .section-btn {
+      background: rgba(255,255,255,0.2);
+      border: none;
+      border-radius: 4px;
+      padding: 5px 8px;
+      color: white;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .section-btn:active {
+      background: rgba(255,255,255,0.3);
+    }
+
+    .modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.8);
+      z-index: 2000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-content {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border-radius: 20px;
+      padding: 30px;
+      width: 100%;
+      max-width: 400px;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+
+    .modal-content.large {
+      max-width: 500px;
+      max-height: 90vh;
+    }
+
+    .modal-title {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .input-group {
+      margin-bottom: 20px;
+    }
+
+    .input-group input {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      background: rgba(255,255,255,0.9);
+      color: #333;
+    }
+
+    .input-group textarea {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      background: rgba(255,255,255,0.9);
+      color: #333;
+      resize: vertical;
+      min-height: 200px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      line-height: 1.4;
+    }
+
+    .input-group input::placeholder,
+    .input-group textarea::placeholder {
+      color: #666;
+    }
+
+    .format-hint {
+      background: rgba(255,255,255,0.1);
+      padding: 15px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .format-hint h4 {
+      margin: 0 0 10px 0;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .format-hint ul {
+      margin: 10px 0;
+      padding-left: 20px;
+    }
+
+    .format-hint li {
+      margin-bottom: 5px;
+    }
+
+    .format-hint code {
+      background: rgba(0,0,0,0.2);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: monospace;
+    }
+
+    .modal-buttons {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .modal-btn {
+      flex: 1;
+      padding: 15px;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .modal-btn.primary {
+      background: #4CAF50;
+      color: white;
+    }
+
+    .modal-btn.secondary {
+      background: rgba(255,255,255,0.2);
+      color: white;
+    }
+
+    .modal-btn:active {
+      transform: scale(0.98);
+    }
+
+    .card-list {
+      padding: 20px;
+    }
+
+    .card-list-item {
+      background: rgba(255,255,255,0.1);
+      margin-bottom: 10px;
+      padding: 15px;
+      border-radius: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: all 0.3s ease;
+    }
+
+    .card-list-item.sortable-drag {
+      background: rgba(255,255,255,0.2);
+      transform: rotate(2deg);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    }
+
+    .card-list-item.sortable-ghost {
+      opacity: 0.4;
+      background: rgba(255,255,255,0.05);
+    }
+
+    .card-info {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-drag-handle {
+      font-size: 16px;
+      color: rgba(255,255,255,0.6);
+      cursor: grab;
+      padding: 5px;
+    }
+
+    .card-drag-handle:active {
+      cursor: grabbing;
+    }
+
+    .card-text {
+      flex: 1;
+    }
+
+    .card-english {
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+
+    .card-chinese {
+      font-size: 14px;
+      opacity: 0.8;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .action-btn {
+      background: rgba(255,255,255,0.2);
+      border: none;
+      border-radius: 6px;
+      padding: 8px;
+      color: white;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .action-btn:active {
+      background: rgba(255,255,255,0.3);
+    }
+
+    .progress-indicator {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 14px;
+      opacity: 0.7;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 100px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.8);
+      color: white;
+      padding: 12px 20px;
+      border-radius: 25px;
+      font-size: 14px;
+      z-index: 3000;
+      opacity: 0;
+      transition: all 0.3s;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    .empty-state {
+      text-align: center;
+      opacity: 0.9;
+      padding: 40px 20px;
+      color: #000000;
+    }
+
+    .empty-state h3 {
+      margin-bottom: 10px;
+      font-size: 18px;
+      color: #000000;
+    }
+
+    .empty-state p {
+      font-size: 14px;
+      line-height: 1.5;
+      color: #000000;
+    }
+
+    .sort-hint {
+      padding: 10px 20px;
+      background: rgba(255,255,255,0.1);
+      margin: 10px 8px;
+      border-radius: 8px;
+      font-size: 12px;
+      text-align: center;
+      opacity: 0.7;
+    }
+
+    .preview-section {
+      background: rgba(255,255,255,0.1);
+      border-radius: 10px;
+      padding: 15px;
+      margin-bottom: 20px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .preview-item {
+      background: rgba(255,255,255,0.1);
+      padding: 8px 12px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+
+    .preview-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .import-stats {
+      background: rgba(255,255,255,0.1);
+      border-radius: 10px;
+      padding: 15px;
+      margin-bottom: 20px;
+      font-size: 14px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <button class="menu-btn" id="menuBtn">☰</button>
+    <div class="title">Words & Phrases</div>
+  </div>
+
+  <div class="main-content">
+    <div class="card" id="card">
+      <div class="card-content" id="cardContent">
+        <div class="empty-state">
+          <h3>歡迎使用字卡學習工具</h3>
+          <p>點擊左上角選單選擇分類<br>或點擊右下角新增單字</p>
+        </div>
+      </div>
+    </div>
+    
+    <div class="nav-buttons">
+      <button class="nav-button" id="prevBtn">←</button>
+      <button class="nav-button" id="nextBtn">→</button>
+    </div>
+    
+    <div class="progress-indicator" id="progress"></div>
+  </div>
+
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+  <div class="sidebar" id="sidebar">
+    <div id="sectionList"></div>
+  </div>
+
+  <div class="add-buttons">
+    <button class="batch-import-btn" id="batchImportBtn" title="批量導入">📝</button>
+    <button class="add-btn" id="addBtn">+</button>
+  </div>
+
+  <!-- 單字新增/編輯對話框 -->
+  <div class="modal" id="addModal">
+    <div class="modal-content">
+      <div class="modal-title" id="modalTitle">新增單字</div>
+      <div class="input-group">
+        <input type="text" id="sectionInput" placeholder="分類（例如：日常用語）" />
+      </div>
+      <div class="input-group">
+        <input type="text" id="englishInput" placeholder="英文單字" />
+      </div>
+      <div class="input-group">
+        <input type="text" id="chineseInput" placeholder="中文解釋" />
+      </div>
+      <div class="modal-buttons">
+        <button class="modal-btn secondary" id="cancelBtn">取消</button>
+        <button class="modal-btn primary" id="saveBtn">儲存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 批量導入對話框 -->
+  <div class="modal" id="batchImportModal">
+    <div class="modal-content large">
+      <div class="modal-title">批量導入單字</div>
+      
+      <div class="format-hint">
+        <h4>📝 輸入格式說明：</h4>
+        <ul>
+          <li><strong>每行一個單字</strong>，格式：<code>英文單字 中文翻譯</code></li>
+          <li><strong>用空格分隔</strong>英文和中文（多個空格也可以）</li>
+          <li><strong>範例：</strong></li>
+        </ul>
+        <div style="background: rgba(0,0,0,0.2); padding: 10px; border-radius: 6px; margin: 10px 0; font-family: monospace; font-size: 13px;">
+apple 蘋果<br>
+banana 香蕉<br>
+hello world 你好世界<br>
+good morning 早安
+        </div>
+        <ul>
+          <li>支援<strong>中英文混合</strong>，會自動識別</li>
+          <li>空行會被自動忽略</li>
+        </ul>
+      </div>
+
+      <div class="input-group">
+        <input type="text" id="batchSectionInput" placeholder="分類名稱（例如：水果、問候語）" />
+      </div>
+      
+      <div class="input-group">
+        <textarea id="batchTextInput" placeholder="請在這裡輸入您的單字列表...
+
+範例：
+apple 蘋果
+banana 香蕉
+orange 橙子
+hello 你好
+thank you 謝謝"></textarea>
+      </div>
+
+      <div id="previewSection" class="preview-section" style="display: none;">
+        <h4>預覽：</h4>
+        <div id="previewContent"></div>
+      </div>
+
+      <div id="importStats" class="import-stats" style="display: none;"></div>
+
+      <div class="modal-buttons">
+        <button class="modal-btn secondary" id="batchCancelBtn">取消</button>
+        <button class="modal-btn secondary" id="batchPreviewBtn">預覽</button>
+        <button class="modal-btn primary" id="batchSaveBtn">導入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 單字列表對話框 -->
+  <div class="modal" id="listModal">
+    <div class="modal-content">
+      <div class="modal-title" id="listModalTitle">單字列表</div>
+      <div class="card-list" id="cardListContent"></div>
+      <div class="modal-buttons">
+        <button class="modal-btn primary" id="closeListBtn">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+// 全域變數
+let flashcards = [];
+let currentSection = "";
+let currentIndex = 0;
+let currentCards = [];
+let viewState = 0; // 0: 英文, 1: 中文, 2: 雙語
+let editingCardId = null;
+let sectionOrder = []; // 儲存分類的排序
+
+// 儲存鍵名
+const STORAGE_KEY = 'flashcards_data_v1';
+const SECTION_ORDER_KEY = 'flashcards_section_order_v1';
+
+// DOM 元素
+const menuBtn = document.getElementById('menuBtn');
+const card = document.getElementById('card');
+const cardContent = document.getElementById('cardContent');
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+const progress = document.getElementById('progress');
+const sidebar = document.getElementById('sidebar');
+const sidebarOverlay = document.getElementById('sidebarOverlay');
+const sectionList = document.getElementById('sectionList');
+const addBtn = document.getElementById('addBtn');
+const batchImportBtn = document.getElementById('batchImportBtn');
+const addModal = document.getElementById('addModal');
+const batchImportModal = document.getElementById('batchImportModal');
+const listModal = document.getElementById('listModal');
+const modalTitle = document.getElementById('modalTitle');
+const sectionInput = document.getElementById('sectionInput');
+const englishInput = document.getElementById('englishInput');
+const chineseInput = document.getElementById('chineseInput');
+const cancelBtn = document.getElementById('cancelBtn');
+const saveBtn = document.getElementById('saveBtn');
+const batchSectionInput = document.getElementById('batchSectionInput');
+const batchTextInput = document.getElementById('batchTextInput');
+const batchCancelBtn = document.getElementById('batchCancelBtn');
+const batchPreviewBtn = document.getElementById('batchPreviewBtn');
+const batchSaveBtn = document.getElementById('batchSaveBtn');
+const previewSection = document.getElementById('previewSection');
+const previewContent = document.getElementById('previewContent');
+const importStats = document.getElementById('importStats');
+const listModalTitle = document.getElementById('listModalTitle');
+const cardListContent = document.getElementById('cardListContent');
+const closeListBtn = document.getElementById('closeListBtn');
+const toast = document.getElementById('toast');
+
+// 拖拽排序實例
+let sectionSortable = null;
+let cardListSortable = null;
+
+// 儲存資料到 localStorage
+function saveData() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(flashcards));
+    localStorage.setItem(SECTION_ORDER_KEY, JSON.stringify(sectionOrder));
+    console.log('資料已儲存:', flashcards.length, '張卡片');
+  } catch (e) {
+    console.error('儲存失敗:', e);
+    showToast('儲存失敗');
+  }
+}
+
+// 從 localStorage 載入資料
+function loadData() {
+  try {
+    const data = localStorage.getItem(STORAGE_KEY);
+    const orderData = localStorage.getItem(SECTION_ORDER_KEY);
+    
+    if (data) {
+      flashcards = JSON.parse(data);
+      console.log('載入資料:', flashcards.length, '張卡片');
+    } else {
+      flashcards = [];
+      console.log('沒有儲存的資料');
+    }
+    
+    if (orderData) {
+      sectionOrder = JSON.parse(orderData);
+    } else {
+      sectionOrder = [];
+    }
+  } catch (e) {
+    console.error('載入失敗:', e);
+    flashcards = [];
+    sectionOrder = [];
+  }
+}
+
+// 更新分類排序
+function updateSectionOrder(sections) {
+  const existingSections = Object.keys(sections);
+  
+  // 移除不存在的分類
+  sectionOrder = sectionOrder.filter(section => existingSections.includes(section));
+  
+  // 新增新的分類到最後
+  existingSections.forEach(section => {
+    if (!sectionOrder.includes(section)) {
+      sectionOrder.push(section);
+    }
+  });
+}
+
+// 取得排序後的分類列表
+function getSortedSections(sections) {
+  updateSectionOrder(sections);
+  return sectionOrder.map(name => ({ name, cards: sections[name] }))
+    .filter(item => item.cards); // 確保分類還存在
+}
+
+// 顯示提示訊息
+function showToast(message, duration = 2000) {
+  toast.textContent = message;
+  toast.classList.add('show');
+  setTimeout(() => {
+    toast.classList.remove('show');
+  }, duration);
+}
+
+// 解析批量輸入文字
+function parseBatchText(text) {
+  const lines = text.split('\n').map(line => line.trim()).filter(line => line);
+  const results = [];
+  const errors = [];
+  
+  lines.forEach((line, index) => {
+    // 用正則表達式分離英文和中文部分
+    // 尋找第一個中文字符的位置，以此作為分割點
+    const chineseMatch = line.match(/[\u4e00-\u9fff]/);
+    
+    if (chineseMatch) {
+      const chineseStartIndex = line.indexOf(chineseMatch[0]);
+      let english = line.substring(0, chineseStartIndex).trim();
+      let chinese = line.substring(chineseStartIndex).trim();
+      
+      // 如果英文部分為空，可能是中英文順序相反
+      if (!english) {
+        // 重新解析，假設是中文在前
+        const englishMatch = line.match(/[a-zA-Z]/);
+        if (englishMatch) {
+          const englishStartIndex = line.indexOf(englishMatch[0]);
+          chinese = line.substring(0, englishStartIndex).trim();
+          english = line.substring(englishStartIndex).trim();
+        }
+      }
+      
+      if (english && chinese) {
+        results.push({ english, chinese });
+      } else {
+        errors.push(`第 ${index + 1} 行格式錯誤: ${line}`);
+      }
+    } else {
+      // 沒有中文，嘗試用空格分割
+      const parts = line.split(/\s+/);
+      if (parts.length >= 2) {
+        const english = parts[0];
+        const chinese = parts.slice(1).join(' ');
+        results.push({ english, chinese });
+      } else {
+        errors.push(`第 ${index + 1} 行格式錯誤: ${line}`);
+      }
+    }
+  });
+  
+  return { results, errors };
+}
+
+// 預覽批量導入
+function previewBatchImport() {
+  const text = batchTextInput.value.trim();
+  const sectionName = batchSectionInput.value.trim();
+  
+  if (!text) {
+    showToast('請輸入要導入的單字');
+    return;
+  }
+  
+  if (!sectionName) {
+    showToast('請輸入分類名稱');
+    return;
+  }
+  
+  const { results, errors } = parseBatchText(text);
+  
+  // 顯示預覽
+  previewContent.innerHTML = '';
+  
+  if (results.length > 0) {
+    results.forEach((item, index) => {
+      const div = document.createElement('div');
+      div.className = 'preview-item';
+      div.innerHTML = `<strong>${item.english}</strong> → ${item.chinese}`;
+      previewContent.appendChild(div);
+    });
+  }
+  
+  if (errors.length > 0) {
+    const errorDiv = document.createElement('div');
+    errorDiv.style.cssText = 'color: #ff6b6b; margin-top: 10px; padding: 10px; background: rgba(255,107,107,0.1); border-radius: 6px;';
+    errorDiv.innerHTML = '<strong>⚠️ 以下行無法解析：</strong><br>' + errors.join('<br>');
+    previewContent.appendChild(errorDiv);
+  }
+  
+  // 顯示統計
+  importStats.innerHTML = `
+    <strong>📊 導入統計</strong><br>
+    成功解析：${results.length} 個單字<br>
+    ${errors.length > 0 ? `錯誤：${errors.length} 行` : ''}
+  `;
+  
+  previewSection.style.display = 'block';
+  importStats.style.display = 'block';
+}
+
+// 執行批量導入
+function executeBatchImport() {
+  const text = batchTextInput.value.trim();
+  const sectionName = batchSectionInput.value.trim();
+  
+  if (!text || !sectionName) {
+    showToast('請填寫所有欄位');
+    return;
+  }
+  
+  const { results, errors } = parseBatchText(text);
+  
+  if (results.length === 0) {
+    showToast('沒有有效的單字可以導入');
+    return;
+  }
+  
+  // 導入單字
+  let importCount = 0;
+  results.forEach(item => {
+    const newCard = {
+      id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+      section: sectionName,
+      english: item.english,
+      chinese: item.chinese,
+      createdAt: Date.now()
+    };
+    flashcards.push(newCard);
+    importCount++;
+  });
+  
+  saveData();
+  closeBatchImportModal();
+  
+  showToast(`成功導入 ${importCount} 個單字到「${sectionName}」分類`);
+  
+  // 如果導入到當前分類，更新顯示
+  if (sectionName === currentSection) {
+    selectSection(sectionName);
+  }
+}
+
+// 側邊欄控制
+function toggleSidebar() {
+  if (sidebar.classList.contains('open')) {
+    closeSidebar();
+  } else {
+    openSidebar();
+  }
+}
+
+function openSidebar() {
+  sidebar.classList.add('open');
+  sidebarOverlay.classList.add('show');
+  renderSectionList();
+}
+
+function closeSidebar() {
+  sidebar.classList.remove('open');
+  sidebarOverlay.classList.remove('show');
+}
+
+// 渲染分類列表
+function renderSectionList() {
+  sectionList.innerHTML = '';
+  
+  if (flashcards.length === 0) {
+    sectionList.innerHTML = `
+      <div style="padding: 20px; text-align: center; opacity: 0.8;">
+        <p>還沒有任何單字<br>點擊右下角新增第一個單字</p>
+      </div>
+    `;
+    return;
+  }
+  
+  // 整理分類
+  const sections = {};
+  flashcards.forEach(card => {
+    if (!sections[card.section]) {
+      sections[card.section] = [];
+    }
+    sections[card.section].push(card);
+  });
+  
+  // 新增排序提示
+  const hintDiv = document.createElement('div');
+  hintDiv.className = 'sort-hint';
+  hintDiv.innerHTML = '💡 長按拖拽手把可調整順序';
+  sectionList.appendChild(hintDiv);
+  
+  // 建立可排序的容器
+  const sortableContainer = document.createElement('div');
+  sortableContainer.id = 'sortableSections';
+  sectionList.appendChild(sortableContainer);
+  
+  // 顯示排序後的分類
+  const sortedSections = getSortedSections(sections);
+  sortedSections.forEach(({ name: sectionName, cards: sectionCards }) => {
+    const sectionDiv = document.createElement('div');
+    sectionDiv.className = 'section-item';
+    sectionDiv.dataset.sectionName = sectionName;
+    
+    sectionDiv.innerHTML = `
+      <div class="section-name">
+        <div class="drag-handle">⋮⋮</div>
+        <span class="section-text">${sectionName}</span>
+      </div>
+      <div class="section-count">${sectionCards.length}</div>
+      <div class="section-actions">
+        <button class="section-btn" onclick="viewSectionCards('${sectionName}')">列表</button>
+        <button class="section-btn" onclick="deleteSection('${sectionName}')">刪除</button>
+      </div>
+    `;
+    
+    // 點擊分類名稱選擇分類
+    sectionDiv.querySelector('.section-text').addEventListener('click', () => {
+      selectSection(sectionName);
+      closeSidebar();
+    });
+    
+    sortableContainer.appendChild(sectionDiv);
+  });
+  
+  // 初始化 SortableJS
+  initSectionSortable();
+}
+
+// 初始化分類排序功能
+function initSectionSortable() {
+  if (sectionSortable) {
+    sectionSortable.destroy();
+  }
+  
+  const sortableContainer = document.getElementById('sortableSections');
+  if (!sortableContainer) return;
+  
+  sectionSortable = new Sortable(sortableContainer, {
+    handle: '.drag-handle',
+    animation: 150,
+    ghostClass: 'sortable-ghost',
+    dragClass: 'sortable-drag',
+    onEnd: function(evt) {
+      // 更新分類排序
+      const newOrder = [];
+      sortableContainer.querySelectorAll('.section-item').forEach(item => {
+        newOrder.push(item.dataset.sectionName);
+      });
+      
+      sectionOrder = newOrder;
+      saveData();
+      showToast('分類排序已更新');
+    }
+  });
+}
+
+// 選擇分類
+function selectSection(sectionName) {
+  currentSection = sectionName;
+  currentCards = flashcards.filter(card => card.section === sectionName);
+  currentIndex = 0;
+  viewState = 0;
+  
+  updateCardDisplay();
+  updateProgress();
+}
+
+// 更新卡片顯示
+function updateCardDisplay() {
+  if (currentCards.length === 0) {
+    cardContent.innerHTML = `
+      <div class="empty-state">
+        <h3>選擇一個分類開始學習</h3>
+        <p>點擊左上角選單選擇分類</p>
+      </div>
+    `;
+    return;
+  }
+  
+  const currentCard = currentCards[currentIndex];
+  
+  let content = '';
+  switch (viewState) {
+    case 0:
+      content = `<div style="font-size: 28px; font-weight: 600; color: #000000;">${currentCard.english}</div>`;
+      break;
+    case 1:
+      content = `<div style="font-size: 24px; color: #000000;">${currentCard.chinese}</div>`;
+      break;
+    case 2:
+      content = `
+        <div style="font-size: 24px; font-weight: 600; margin-bottom: 15px; color: #000000;">${currentCard.english}</div>
+        <div style="font-size: 20px; opacity: 0.8; color: #000000;">${currentCard.chinese}</div>
+      `;
+      break;
+  }
+  
+  cardContent.innerHTML = content;
+}
+
+// 更新進度顯示
+function updateProgress() {
+  if (currentCards.length > 0) {
+    progress.textContent = `${currentIndex + 1} / ${currentCards.length}`;
+    progress.style.display = 'block';
+  } else {
+    progress.style.display = 'none';
+  }
+}
+
+// 卡片翻轉
+function flipCard() {
+  if (currentCards.length === 0) return;
+  viewState = (viewState + 1) % 3;
+  updateCardDisplay();
+}
+
+// 上一張卡片
+function prevCard() {
+  if (currentCards.length === 0) return;
+  currentIndex = (currentIndex - 1 + currentCards.length) % currentCards.length;
+  viewState = 0;
+  updateCardDisplay();
+  updateProgress();
+}
+
+// 下一張卡片
+function nextCard() {
+  if (currentCards.length === 0) return;
+  currentIndex = (currentIndex + 1) % currentCards.length;
+  viewState = 0;
+  updateCardDisplay();
+  updateProgress();
+}
+
+// 新增單字對話框
+function openAddModal() {
+  modalTitle.textContent = '新增單字';
+  addModal.style.display = 'flex';
+  editingCardId = null;
+  clearForm();
+}
+
+function closeAddModal() {
+  addModal.style.display = 'none';
+}
+
+// 批量導入對話框
+function openBatchImportModal() {
+  batchImportModal.style.display = 'flex';
+  clearBatchForm();
+}
+
+function closeBatchImportModal() {
+  batchImportModal.style.display = 'none';
+  clearBatchForm();
+}
+
+function clearForm() {
+  sectionInput.value = '';
+  englishInput.value = '';
+  chineseInput.value = '';
+}
+
+function clearBatchForm() {
+  batchSectionInput.value = '';
+  batchTextInput.value = '';
+  previewSection.style.display = 'none';
+  importStats.style.display = 'none';
+}
+
+// 儲存單字
+function saveCard() {
+  const section = sectionInput.value.trim();
+  const english = englishInput.value.trim();
+  const chinese = chineseInput.value.trim();
+  
+  if (!section || !english || !chinese) {
+    showToast('請填寫所有欄位');
+    return;
+  }
+  
+  if (editingCardId) {
+    // 編輯現有單字
+    const cardIndex = flashcards.findIndex(card => card.id === editingCardId);
+    if (cardIndex > -1) {
+      flashcards[cardIndex] = {
+        ...flashcards[cardIndex],
+        section: section,
+        english: english,
+        chinese: chinese,
+        updatedAt: Date.now()
+      };
+      showToast('單字已更新');
+    }
+  } else {
+    // 新增單字
+    const newCard = {
+      id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+      section: section,
+      english: english,
+      chinese: chinese,
+      createdAt: Date.now()
+    };
+    flashcards.push(newCard);
+    showToast('單字已新增');
+  }
+  
+  saveData();
+  closeAddModal();
+  
+  // 如果是新增到當前分類，更新顯示
+  if (section === currentSection) {
+    selectSection(section);
+  }
+}
+
+// 查看分類單字列表
+function viewSectionCards(sectionName) {
+  const sectionCards = flashcards.filter(card => card.section === sectionName);
+  
+  listModalTitle.textContent = `${sectionName} (${sectionCards.length}個單字)`;
+  cardListContent.innerHTML = '';
+  
+  // 新增排序提示
+  const hintDiv = document.createElement('div');
+  hintDiv.style.cssText = 'padding: 10px; background: rgba(255,255,255,0.1); margin-bottom: 15px; border-radius: 8px; font-size: 12px; text-align: center; opacity: 0.8;';
+  hintDiv.innerHTML = '💡 長按拖拽手把可調整單字順序';
+  cardListContent.appendChild(hintDiv);
+  
+  // 建立可排序的容器
+  const sortableContainer = document.createElement('div');
+  sortableContainer.id = 'sortableCards';
+  cardListContent.appendChild(sortableContainer);
+  
+  sectionCards.forEach(card => {
+    const cardDiv = document.createElement('div');
+    cardDiv.className = 'card-list-item';
+    cardDiv.dataset.cardId = card.id;
+    cardDiv.innerHTML = `
+      <div class="card-info">
+        <div class="card-drag-handle">⋮</div>
+        <div class="card-text">
+          <div class="card-english">${card.english}</div>
+          <div class="card-chinese">${card.chinese}</div>
+        </div>
+      </div>
+      <div class="card-actions">
+        <button class="action-btn" onclick="editCard('${card.id}')">編輯</button>
+        <button class="action-btn" onclick="deleteCard('${card.id}')">刪除</button>
+      </div>
+    `;
+    
+    sortableContainer.appendChild(cardDiv);
+  });
+  
+  // 初始化單字排序功能
+  initCardListSortable();
+  
+  listModal.style.display = 'flex';
+}
+
+// 初始化單字列表排序功能
+function initCardListSortable() {
+  if (cardListSortable) {
+    cardListSortable.destroy();
+  }
+  
+  const sortableContainer = document.getElementById('sortableCards');
+  if (!sortableContainer) return;
+  
+  cardListSortable = new Sortable(sortableContainer, {
+    handle: '.card-drag-handle',
+    animation: 150,
+    ghostClass: 'sortable-ghost',
+    dragClass: 'sortable-drag',
+    onEnd: function(evt) {
+      // 獲取新的排序
+      const cardElements = sortableContainer.querySelectorAll('.card-list-item');
+      const newOrder = Array.from(cardElements).map(el => el.dataset.cardId);
+      
+      // 更新 flashcards 陣列中對應分類的單字順序
+      const currentSectionName = listModalTitle.textContent.split(' (')[0];
+      const sectionCards = flashcards.filter(card => card.section === currentSectionName);
+      const otherCards = flashcards.filter(card => card.section !== currentSectionName);
+      
+      // 根據新排序重新組合單字
+      const reorderedSectionCards = newOrder.map(cardId => 
+        sectionCards.find(card => card.id === cardId)
+      ).filter(card => card); // 過濾掉 undefined
+      
+      // 更新全域 flashcards
+      flashcards = [...otherCards, ...reorderedSectionCards];
+      
+      // 如果當前正在顯示這個分類，更新顯示
+      if (currentSection === currentSectionName) {
+        currentCards = reorderedSectionCards;
+        updateCardDisplay();
+        updateProgress();
+      }
+      
+      saveData();
+      showToast('單字排序已更新');
+    }
+  });
+}
+
+// 編輯單字
+function editCard(cardId) {
+  const card = flashcards.find(c => c.id === cardId);
+  if (!card) return;
+  
+  editingCardId = cardId;
+  modalTitle.textContent = '編輯單字';
+  sectionInput.value = card.section;
+  englishInput.value = card.english;
+  chineseInput.value = card.chinese;
+  
+  listModal.style.display = 'none';
+  addModal.style.display = 'flex';
+}
+
+// 刪除單字
+function deleteCard(cardId) {
+  if (confirm('確定要刪除這個單字嗎？')) {
+    flashcards = flashcards.filter(card => card.id !== cardId);
+    saveData();
+    
+    // 重新渲染列表
+    const currentSectionName = listModalTitle.textContent.split(' (')[0];
+    viewSectionCards(currentSectionName);
+    
+    // 如果是當前分類的單字，更新顯示
+    if (currentSection === currentSectionName) {
+      selectSection(currentSectionName);
+    }
+    
+    showToast('單字已刪除');
+  }
+}
+
+// 刪除整個分類
+function deleteSection(sectionName) {
+  if (confirm(`確定要刪除「${sectionName}」分類及其所有單字嗎？`)) {
+    flashcards = flashcards.filter(card => card.section !== sectionName);
+    
+    // 從排序中移除
+    sectionOrder = sectionOrder.filter(section => section !== sectionName);
+    
+    saveData();
+    renderSectionList();
+    
+    // 如果刪除的是當前分類，重置顯示
+    if (currentSection === sectionName) {
+      currentSection = "";
+      currentCards = [];
+      currentIndex = 0;
+      updateCardDisplay();
+      updateProgress();
+    }
+    
+    showToast('分類已刪除');
+  }
+}
+
+// 關閉單字列表對話框
+function closeListModal() {
+  listModal.style.display = 'none';
+}
+
+// 事件監聽器
+menuBtn.addEventListener('click', toggleSidebar);
+sidebarOverlay.addEventListener('click', closeSidebar);
+card.addEventListener('click', flipCard);
+prevBtn.addEventListener('click', prevCard);
+nextBtn.addEventListener('click', nextCard);
+addBtn.addEventListener('click', openAddModal);
+batchImportBtn.addEventListener('click', openBatchImportModal);
+cancelBtn.addEventListener('click', closeAddModal);
+saveBtn.addEventListener('click', saveCard);
+batchCancelBtn.addEventListener('click', closeBatchImportModal);
+batchPreviewBtn.addEventListener('click', previewBatchImport);
+batchSaveBtn.addEventListener('click', executeBatchImport);
+closeListBtn.addEventListener('click', closeListModal);
+
+// 鍵盤事件
+document.addEventListener('keydown', (e) => {
+  if (addModal.style.display === 'flex' || listModal.style.display === 'flex' || batchImportModal.style.display === 'flex') {
+    if (e.key === 'Escape') {
+      closeAddModal();
+      closeListModal();
+      closeBatchImportModal();
+    }
+    return;
+  }
+  
+  switch (e.key) {
+    case 'ArrowLeft':
+      prevCard();
+      break;
+    case 'ArrowRight':
+      nextCard();
+      break;
+    case ' ':
+      e.preventDefault();
+      flipCard();
+      break;
+    case 'Escape':
+      if (sidebar.classList.contains('open')) {
+        closeSidebar();
+      }
+      break;
+  }
+});
+
+// 觸控手勢支援
+let touchStartX = 0;
+let touchStartY = 0;
+
+card.addEventListener('touchstart', (e) => {
+  touchStartX = e.touches[0].clientX;
+  touchStartY = e.touches[0].clientY;
+}, { passive: true });
+
+card.addEventListener('touchend', (e) => {
+  const touchEndX = e.changedTouches[0].clientX;
+  const touchEndY = e.changedTouches[0].clientY;
+  
+  const deltaX = touchEndX - touchStartX;
+  const deltaY = touchEndY - touchStartY;
+  
+  // 判斷是否為滑動手勢（水平距離大於垂直距離且大於最小滑動距離）
+  if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 50) {
+    if (deltaX > 0) {
+      prevCard(); // 向右滑動 = 上一張
+    } else {
+      nextCard(); // 向左滑動 = 下一張
+    }
+  }
+}, { passive: true });
+
+// 初始化
+loadData();
+updateCardDisplay();
+updateProgress();
+
+console.log('字卡學習工具已載入');
+</script>
+</body>
+</html>
